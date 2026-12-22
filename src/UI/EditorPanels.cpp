@@ -1093,8 +1093,8 @@ void EditorWindow::HandleRClick(int mx, int my) {
     bool inAsset = assetBrowser.contentRect.Contains(mx, my);
     lastMsg += " H=" + std::to_string(inHier) + " S=" + std::to_string(inScene) + " A=" + std::to_string(inAsset);
     if (inHier) {
-        for (int i = 0; i < (int)hierarchy.objects.size(); i++) {
-            int y = hierarchy.contentRect.y + 4 + i * 24;
+        for (int i = hierarchy.scrollOffset; i < (int)hierarchy.objects.size(); i++) {
+            int y = hierarchy.contentRect.y + 4 + (i - hierarchy.scrollOffset) * 24;
             if (y + 24 > hierarchy.rect.y + hierarchy.rect.h - 26) break;
             if (i >= hierarchy.scrollOffset && mx >= hierarchy.contentRect.x + 2 && mx <= hierarchy.contentRect.x + hierarchy.contentRect.w - 2 && my >= y && my <= y + 22) {
                 hierarchy.selectedIndex = i;
