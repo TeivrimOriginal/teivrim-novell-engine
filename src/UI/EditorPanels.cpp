@@ -1,4 +1,4 @@
-#include "EditorPanels.hpp"
+﻿#include "EditorPanels.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -642,6 +642,7 @@ void EditorWindow::SyncSelection() {
 }
 
 void EditorWindow::AddShape(const std::string& type, int mx, int my) {
+    PushUndo();
     int sx = (int)((mx - scenePanel.contentRect.x - scenePanel.panX) / scenePanel.zoom);
     int sy = (int)((my - scenePanel.contentRect.y - scenePanel.panY) / scenePanel.zoom);
     int idx = hierarchy.AddObject(type, type, sx, sy);
@@ -923,8 +924,8 @@ void EditorWindow::HandleMenuClick(int mx, int my) {
                 hierarchy.objects.clear(); scriptPanel.lines.clear(); assetBrowser.files.clear();
                 hierarchy.selectedIndex = -1; scenePanel.selectedIndex = -1; inspector.SetTarget(nullptr);
                 hierarchy.AddObject("Background", "background"); SyncSelection();
-            } else if (act == "Delete Selected" && hierarchy.selectedIndex >= 0) { printf("  -> DeleteSelected\n"); hierarchy.DeleteSelected(); SyncSelection(); }
-            else if (act == "Duplicate" && hierarchy.selectedIndex >= 0) { printf("  -> Duplicate\n");
+            } else if (act == "Delete Selected" && hierarchy.selectedIndex >= 0) { printf("  -> DeleteSelected\n"); PushUndo(); hierarchy.DeleteSelected(); SyncSelection(); }
+            else if (act == "Duplicate" && hierarchy.selectedIndex >= 0) { printf("  -> Duplicate\n"); PushUndo();
                 auto& src = hierarchy.objects[hierarchy.selectedIndex];
                 int ni = hierarchy.AddObject(src.name + "_copy", src.type, src.posX + 20, src.posY + 20);
                 hierarchy.objects[ni].sizeW = src.sizeW; hierarchy.objects[ni].sizeH = src.sizeH; hierarchy.objects[ni].visible = src.visible;
@@ -941,7 +942,6 @@ void EditorWindow::HandleMenuClick(int mx, int my) {
 }
 
 void EditorWindow::HandleClick(int mx, int my) {
-    PushUndo();
     if (previewMode) {
         currentTick++;
         return;
@@ -964,6 +964,7 @@ void EditorWindow::HandleClick(int mx, int my) {
             else if (act == "Add Image") { printf("  -> AddShape sprite\n"); AddShape("sprite", ctxMenu.mx, ctxMenu.my); }
             else if (act == "Create Script Line" && hierarchy.selectedIndex >= 0) {
                 printf("  -> CreateScriptLine\n");
+                PushUndo();
                 auto& obj = hierarchy.objects[hierarchy.selectedIndex];
                 ScriptLine sl; sl.characterName = obj.name; sl.text = obj.text;
                 if (obj.type == "sprite") sl.spritePath = obj.spritePath;
@@ -971,10 +972,10 @@ void EditorWindow::HandleClick(int mx, int my) {
                 scriptPanel.lines.push_back(sl);
                 scriptPanel.selectedLine = (int)scriptPanel.lines.size() - 1;
             }
-            else if (act == "Delete" && hierarchy.selectedIndex >= 0) { printf("  -> DeleteSelected\n"); hierarchy.DeleteSelected(); SyncSelection(); }
-            else if (act == "Hide" && hierarchy.selectedIndex >= 0) { printf("  -> ToggleVisible\n"); hierarchy.ToggleVisible(); }
+            else if (act == "Delete" && hierarchy.selectedIndex >= 0) { printf("  -> DeleteSelected\n"); PushUndo(); hierarchy.DeleteSelected(); SyncSelection(); }
+            else if (act == "Hide" && hierarchy.selectedIndex >= 0) { printf("  -> ToggleVisible\n"); PushUndo(); hierarchy.ToggleVisible(); }
             else if (act == "Bring to Front" && scenePanel.selectedIndex >= 0 && scenePanel.selectedIndex < (int)hierarchy.objects.size() - 1) {
-                printf("  -> BringToFront\n");
+                printf("  -> BringToFront\n"); PushUndo();
                 std::swap(hierarchy.objects[scenePanel.selectedIndex], hierarchy.objects.back());
                 scenePanel.selectedIndex = (int)hierarchy.objects.size() - 1; SyncSelection();
             }
@@ -1052,6 +1053,7 @@ void EditorWindow::HandleClick(int mx, int my) {
         if (si >= 0 && si < (int)hierarchy.objects.size()) {
             GizmoPart gp = scenePanel.HitTestGizmo(mx, my, &hierarchy.objects[si]);
             if (gp != GIZMO_NONE) {
+                PushUndo();
                 scenePanel.activeGizmo = gp;
                 scenePanel.gizmoStartX = mx; scenePanel.gizmoStartY = my;
                 scenePanel.gizmoObjX = hierarchy.objects[si].posX;
