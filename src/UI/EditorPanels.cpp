@@ -163,7 +163,7 @@ bool InspectorPanel::HandleClick(int mx, int my) {
     if (!contentRect.Contains(mx, my)) { editingField = 0; return false; }
     if (!target) return true;
     int y = contentRect.y + 6, lx = contentRect.x + 6;
-    auto fldR = [&](int id, int y) -> Rect { return {lx + 61, y, contentRect.w - 70, 20}; };
+    auto fldR = [&](int, int y) -> Rect { return {lx + 61, y, contentRect.w - 70, 20}; };
     if (fldR(1, y).Contains(mx, my)) { editingField = 1; editBuf = target->name; return true; } y += 26;
     y += 26;
     if (fldR(2, y).Contains(mx, my)) { editingField = 2; editBuf = std::to_string(target->posX); return true; } y += 26;
@@ -279,7 +279,7 @@ void AssetBrowserPanel::Draw(GraphicsAPI* gfx) {
                 gfx->RenderText(editBuf + "|", x + 6, y + 30, 255, 255, 200);
             } else {
                 std::string n = files[idx]; if (n.size() > 12) n = n.substr(0, 11) + ".";
-                int tc = isDir ? 180 : 180;
+                
                 gfx->RenderText(n, x + 4, y + (isDir ? 24 : 52), 180, 180, 200);
             }
         }
@@ -377,7 +377,8 @@ void ScenePanel::Draw(GraphicsAPI* gfx) {
 
 void ScenePanel::HandleScroll(int delta) {
     if (delta > 0) zoom *= 1.1f; else zoom /= 1.1f;
-    if (zoom < 0.1f) zoom = 0.1f; if (zoom > 5.0f) zoom = 5.0f;
+    if (zoom < 0.1f) zoom = 0.1f;
+    if (zoom > 5.0f) zoom = 5.0f;
 }
 
 bool ScenePanel::HandleClick(int mx, int my) {
@@ -385,7 +386,7 @@ bool ScenePanel::HandleClick(int mx, int my) {
     return true;
 }
 
-void ScenePanel::HandleDrag(int mx, int my) {
+void ScenePanel::HandleDrag(int, int) {
 }
 
 // ========== SCRIPT PANEL ==========
@@ -570,7 +571,7 @@ bool TimelinePanel::HandleClick(int mx, int my, std::vector<EditorObject>& objec
     return true;
 }
 
-void TimelinePanel::HandleDrag(int mx, int my, std::vector<EditorObject>& objects) {
+void TimelinePanel::HandleDrag(int mx, int, std::vector<EditorObject>& objects) {
     if (dragMode == 0 || dragObj < 0 || dragObj >= (int)objects.size()) { dragMode = 0; return; }
     int tickW = 24, dTick = (mx - dragMouseStartX) / tickW;
     auto& obj = objects[dragObj];
@@ -1201,7 +1202,8 @@ void EditorWindow::HandleDrag(int mx, int my) {
             case GIZMO_RESIZE_BR: obj.sizeW = scenePanel.gizmoObjW + adx; obj.sizeH = scenePanel.gizmoObjH + ady; break;
             default: break;
         }
-        if (obj.sizeW < 10) obj.sizeW = 10; if (obj.sizeH < 10) obj.sizeH = 10;
+        if (obj.sizeW < 10) obj.sizeW = 10;
+        if (obj.sizeH < 10) obj.sizeH = 10;
     }
 }
 

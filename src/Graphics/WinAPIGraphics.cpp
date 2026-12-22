@@ -67,12 +67,15 @@ LRESULT WinAPIGraphics::HandleMessage(HWND h, UINT msg, WPARAM wParam, LPARAM lP
         case WM_SIZE:
             width = LOWORD(lParam);
             height = HIWORD(lParam);
-            if (hdcBuffer) {
+            // Skip resize while minimized (0x0) — keep last valid bitmap
+            if (width <= 0 || height <= 0 || !hdcBuffer) return 0;
+            {
                 HDC hdc = GetDC(hwnd);
                 HBITMAP old = (HBITMAP)SelectObject(hdcBuffer, hbmBuffer);
-                DeleteObject(old);
+                SelectObject(hdcBuffer, NULL);
+                if (old) DeleteObject(old);
                 hbmBuffer = CreateCompatibleBitmap(hdc, width, height);
-                SelectObject(hdcBuffer, hbmBuffer);
+                if (hbmBuffer) SelectObject(hdcBuffer, hbmBuffer);
                 ReleaseDC(hwnd, hdc);
             }
             return 0;
