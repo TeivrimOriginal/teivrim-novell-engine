@@ -53,13 +53,6 @@ int main() {
     std::string inputText, inputPrompt;
     bool inputRename = false;
 
-    // Auto-create test project for quick testing
-    if (pm.GetCount() == 0) {
-        Project p; p.name = "Test Project"; p.path = "projects/Test Project";
-        p.description = "Auto-created"; p.createdAt = TimeStr(); pm.Add(p);
-    }
-    selProj = 0;
-
     EditorWindow editor;
     fs::create_directories("assets/Images");
 
