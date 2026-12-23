@@ -9,12 +9,29 @@
 #include <cctype>
 #ifdef _WIN32
 #include <windows.h>
+#include <commdlg.h>
 #endif
 namespace fs = std::filesystem;
 
 static bool IsDirSafe(const std::string& p) {
     std::error_code ec;
     return fs::is_directory(p, ec);
+}
+
+static bool PickImageFile(std::string& out) {
+#ifdef _WIN32
+    char fileBuf[260] = {};
+    OPENFILENAMEA ofn = {};
+    ofn.lStructSize = sizeof(ofn);
+    ofn.hwndOwner = GetActiveWindow();
+    ofn.lpstrFile = fileBuf; ofn.nMaxFile = 260;
+    ofn.lpstrFilter = "Images (*.png;*.jpg;*.bmp;*.gif)\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0All\0*.*\0";
+    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+    if (GetOpenFileNameA(&ofn)) { out = fileBuf; return true; }
+#else
+    (void)out;
+#endif
+    return false;
 }
 
 // ---- project.vne field encoding helpers ----
@@ -471,6 +488,14 @@ void ScriptPanel::Draw(GraphicsAPI* gfx) {
             std::string t = lines[i].text; if (t.size() > 40) t = t.substr(0, 39) + "...";
             gfx->RenderText(t, contentRect.x + 12, y + 22, 200, 200, 200);
         }
+        // BG / Sprite pickers (top-right of row)
+        int bx = contentRect.x + contentRect.w - 100;
+        if (bx > contentRect.x + 16 + chw) {
+            bool hasBg = !lines[i].backgroundPath.empty();
+            bool hasSpr = !lines[i].spritePath.empty();
+            gfx->RenderText("[BG]", bx, y + 2, hasBg ? 120 : 140, hasBg ? 220 : 140, hasBg ? 140 : 160);
+            gfx->RenderText("[Spr]", bx + 34, y + 2, hasSpr ? 120 : 140, hasSpr ? 220 : 140, hasSpr ? 140 : 160);
+        }
         y += ih + 2;
     }
     if (lines.empty()) {
@@ -502,6 +527,22 @@ bool ScriptPanel::HandleClick(int mx, int my) {
         if (mx >= contentRect.x + 2 && mx <= contentRect.x + contentRect.w - 2 && my >= y && my <= y + ih) {
             selectedLine = i;
             int chw = std::min(200, contentRect.w / 2);
+            // BG / Sprite pickers (top-right of row)
+            int bx = contentRect.x + contentRect.w - 100;
+            if (bx > contentRect.x + 16 + chw && my >= y + 2 && my <= y + 20) {
+                if (mx >= bx && mx < bx + 30) {
+                    std::string p;
+                    if (PickImageFile(p)) lines[i].backgroundPath = p;
+                    editingField = 0;
+                    return true;
+                }
+                if (mx >= bx + 34 && mx < bx + 78) {
+                    std::string p;
+                    if (PickImageFile(p)) lines[i].spritePath = p;
+                    editingField = 0;
+                    return true;
+                }
+            }
             // Character name area (top)
             if (my >= y + 2 && my <= y + 20 && mx >= contentRect.x + 12 && mx <= contentRect.x + 12 + chw) {
                 editingLine = i; editingField = 1; editBuf = lines[i].characterName;
@@ -786,6 +827,10 @@ void EditorWindow::DrawPreview(GraphicsAPI* gfx) {
             int sw = w / 3, sh = h * 2 / 3; if (sh > h - 140) sh = h - 140;
             gfx->DrawImage(40, h - sh - 120, sw, sh, obj.spritePath);
         }
+    }
+    if (sl && !sl->spritePath.empty()) {
+        int sw = w / 3, sh = h * 2 / 3; if (sh > h - 140) sh = h - 140;
+        gfx->DrawImage(40, h - sh - 120, sw, sh, sl->spritePath);
     }
     // Dialogue box
     int boxH = 110, boxY = h - boxH - 10;

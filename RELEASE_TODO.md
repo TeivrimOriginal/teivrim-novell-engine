@@ -28,7 +28,7 @@
 ## Script Panel
 - [x] Script saving/loading (part of Save/Load project.vne)
 - [x] Script line editing (inline text edit)
-- [ ] Character/sprite/background picker per line
+- [x] Character/sprite/background picker per line ([BG]/[Spr] buttons open image dialog; used in preview)
 
 ## Asset Browser
 - [x] Folder navigation (subdirectories)
