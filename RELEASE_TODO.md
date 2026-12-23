@@ -38,7 +38,7 @@
 
 ## Stability & Debug
 - [x] Debug overlay (F1 toggles bounds/coords/stats/todo)
-- [ ] Memory leak check
+- [x] Memory leak check (GDI objects released; DC deleted before bitmap; Gdiplus token guarded)
 - [x] Handle window resize properly (WM_SIZE rebuilds backbuffer, skips minimized)
 - [x] Crash on missing assets/Images folder (created on demand, fs errors handled via error_code)
 

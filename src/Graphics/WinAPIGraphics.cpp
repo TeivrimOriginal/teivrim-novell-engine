@@ -71,11 +71,12 @@ LRESULT WinAPIGraphics::HandleMessage(HWND h, UINT msg, WPARAM wParam, LPARAM lP
             if (width <= 0 || height <= 0 || !hdcBuffer) return 0;
             {
                 HDC hdc = GetDC(hwnd);
-                HBITMAP old = (HBITMAP)SelectObject(hdcBuffer, hbmBuffer);
-                SelectObject(hdcBuffer, NULL);
-                if (old) DeleteObject(old);
-                hbmBuffer = CreateCompatibleBitmap(hdc, width, height);
-                if (hbmBuffer) SelectObject(hdcBuffer, hbmBuffer);
+                HBITMAP newBmp = CreateCompatibleBitmap(hdc, width, height);
+                if (newBmp) {
+                    SelectObject(hdcBuffer, newBmp);
+                    if (hbmBuffer) DeleteObject(hbmBuffer);
+                    hbmBuffer = newBmp;
+                }
                 ReleaseDC(hwnd, hdc);
             }
             return 0;
@@ -182,8 +183,9 @@ void WinAPIGraphics::Shutdown() {
     imageCache.clear();
     if (gdiplusToken) { GdiplusShutdown(gdiplusToken); gdiplusToken = 0; }
     if (hFont) { DeleteObject(hFont); hFont = nullptr; }
-    if (hbmBuffer) { DeleteObject(hbmBuffer); hbmBuffer = nullptr; }
+    // Delete the DC first so the bitmap is deselected before DeleteObject
     if (hdcBuffer) { DeleteDC(hdcBuffer); hdcBuffer = nullptr; }
+    if (hbmBuffer) { DeleteObject(hbmBuffer); hbmBuffer = nullptr; }
     if (hwnd) { DestroyWindow(hwnd); hwnd = nullptr; }
     UnregisterClassW(L"NovellEngineWindow", hInstance);
 }
