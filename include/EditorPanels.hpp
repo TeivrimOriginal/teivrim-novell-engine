@@ -219,6 +219,8 @@ struct EditorWindow {
     void DrawSplitters(GraphicsAPI* gfx);
     void DrawDebugOverlay(GraphicsAPI* gfx);
     void HandleFileDrop(const std::string& filePath);
+    void SaveProject();
+    void OpenProject();
     void PushUndo();
     void Undo();
     void Redo();

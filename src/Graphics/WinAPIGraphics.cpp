@@ -7,9 +7,32 @@ using namespace Gdiplus;
 
 WinAPIGraphics::WinAPIGraphics()
     : hwnd(nullptr), hInstance(GetModuleHandleW(nullptr)),
-      running(false), width(800), height(600),
+      running(false), fullscreen(false), savedStyle(0),
+      width(800), height(600),
       hdcBuffer(nullptr), hbmBuffer(nullptr), hFont(nullptr), fontHeight(16),
       mouseX(0), mouseY(0), mouseDown(false), gdiplusToken(0) {}
+
+void WinAPIGraphics::ToggleFullscreen() {
+    if (!hwnd) return;
+    if (!fullscreen) {
+        savedStyle = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        MONITORINFO mi = {};
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {
+            SetWindowLongPtrW(hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+            SetWindowPos(hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top,
+                         mi.rcMonitor.right - mi.rcMonitor.left,
+                         mi.rcMonitor.bottom - mi.rcMonitor.top,
+                         SWP_NOOWNERZORDER);
+            fullscreen = true;
+        }
+    } else {
+        SetWindowLongPtrW(hwnd, GWL_STYLE, savedStyle);
+        SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+        fullscreen = false;
+    }
+}
 
 WinAPIGraphics::~WinAPIGraphics() { Shutdown(); }
 
@@ -30,6 +53,7 @@ LRESULT WinAPIGraphics::HandleMessage(HWND h, UINT msg, WPARAM wParam, LPARAM lP
             return 0;
 
         case WM_KEYDOWN:
+            if (wParam == VK_F11) { ToggleFullscreen(); return 0; }
             eventQueue.push_back({WindowEvent::KEY_DOWN, (int)wParam, 0});
             return 0;
 

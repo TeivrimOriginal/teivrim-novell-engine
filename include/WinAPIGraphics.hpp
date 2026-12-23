@@ -28,11 +28,14 @@ public:
 
     LRESULT HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     void GetDroppedFiles(std::vector<std::string>& out);
+    void ToggleFullscreen();
 
 private:
     HWND hwnd;
     HINSTANCE hInstance;
     bool running;
+    bool fullscreen;
+    LONG_PTR savedStyle;
     int width, height;
     std::vector<WindowEvent> eventQueue;
     HDC hdcBuffer;
