@@ -147,6 +147,7 @@ struct ScriptPanel : EditorPanel {
     void DeleteLine();
     void MoveUp();
     void MoveDown();
+    void ReindexTicks();
     void HandleKey(int key);
 };
 

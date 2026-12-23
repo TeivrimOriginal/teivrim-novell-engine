@@ -291,6 +291,7 @@ void AssetBrowserPanel::ScanDirectory(const std::string& dir) {
     printf("[ScanDir] %s cwd=", dir.c_str());
     char cwd[260]; GetCurrentDirectoryA(260, cwd); printf("%s\n", cwd);
     files.clear();
+    scrollOffset = 0;
     std::error_code ec;
     if (!fs::exists(dir, ec)) {
         printf("[ScanDir] dir does not exist! Attempting to create...\n");
@@ -580,24 +581,31 @@ bool ScriptPanel::HandleClick(int mx, int my) {
 
 void ScriptPanel::AddLine() {
     ScriptLine sl; sl.text = "New dialogue"; sl.characterName = "Char";
-    sl.tick = (int)lines.size();
     lines.push_back(sl); selectedLine = (int)lines.size() - 1;
+    ReindexTicks();
 }
 
 void ScriptPanel::DeleteLine() {
     if (selectedLine < 0 || selectedLine >= (int)lines.size()) return;
     lines.erase(lines.begin() + selectedLine);
     if (selectedLine >= (int)lines.size()) selectedLine = (int)lines.size() - 1;
+    ReindexTicks();
 }
 
 void ScriptPanel::MoveUp() {
     if (selectedLine <= 0) return;
     std::swap(lines[selectedLine], lines[selectedLine - 1]); selectedLine--;
+    ReindexTicks();
 }
 
 void ScriptPanel::MoveDown() {
     if (selectedLine < 0 || selectedLine >= (int)lines.size() - 1) return;
     std::swap(lines[selectedLine], lines[selectedLine + 1]); selectedLine++;
+    ReindexTicks();
+}
+
+void ScriptPanel::ReindexTicks() {
+    for (int i = 0; i < (int)lines.size(); i++) lines[i].tick = i;
 }
 
 void ScriptPanel::HandleKey(int key) {
@@ -1302,6 +1310,12 @@ void EditorWindow::HandleScroll(int delta, int mouseY) {
     } else if (timeline.rect.Contains(mouseX, mouseY)) {
         timeline.scrollOffset += delta > 0 ? -1 : 1;
         if (timeline.scrollOffset < 0) timeline.scrollOffset = 0;
+    } else if (assetBrowser.rect.Contains(mouseX, mouseY)) {
+        int cols = std::max(1, assetBrowser.contentRect.w / 90);
+        assetBrowser.scrollOffset += delta > 0 ? -cols : cols;
+        if (assetBrowser.scrollOffset < 0) assetBrowser.scrollOffset = 0;
+        int maxOff = std::max(0, (int)assetBrowser.files.size() - 1);
+        if (assetBrowser.scrollOffset > maxOff) assetBrowser.scrollOffset = maxOff;
     } else {
         scenePanel.HandleScroll(delta);
     }
