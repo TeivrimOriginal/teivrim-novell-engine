@@ -1321,8 +1321,12 @@ void EditorWindow::HandleScroll(int delta, int mouseY) {
     }
 }
 
+std::string EditorWindow::ProjectFilePath() const {
+    return projectDir.empty() ? std::string("project.vne") : projectDir + "/project.vne";
+}
+
 void EditorWindow::SaveProject() {
-    std::ofstream ofs("project.vne");
+    std::ofstream ofs(ProjectFilePath());
     if (!ofs) { lastMsg = "Save failed"; lastMsgTimer = 120; return; }
     ofs << hierarchy.objects.size() << "\n";
     for (auto& o : hierarchy.objects) {
@@ -1342,7 +1346,7 @@ void EditorWindow::SaveProject() {
 }
 
 void EditorWindow::OpenProject() {
-    std::ifstream ifs("project.vne");
+    std::ifstream ifs(ProjectFilePath());
     if (!ifs) { lastMsg = "Open failed"; lastMsgTimer = 120; return; }
     hierarchy.objects.clear(); scriptPanel.lines.clear();
     std::string line;

@@ -2,6 +2,8 @@
 #include <fstream>
 #include <sstream>
 #include <algorithm>
+#include <filesystem>
+namespace fs = std::filesystem;
 
 ProjectManager::ProjectManager() {}
 
@@ -69,6 +71,17 @@ bool ProjectManager::Rename(const std::string& oldName, const std::string& newNa
     }
     for (auto& p : projects) {
         if (p.name == oldName) {
+            std::string oldPath = p.path;
+            std::string newPath = "projects/" + newName;
+            if (oldPath == "projects/" + oldName) {
+                std::error_code ec;
+                if (!fs::exists(oldPath, ec)) {
+                    p.path = newPath;
+                } else {
+                    fs::rename(oldPath, newPath, ec);
+                    if (!ec) p.path = newPath;
+                }
+            }
             p.name = newName;
             return Save();
         }

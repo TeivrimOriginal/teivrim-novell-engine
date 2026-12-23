@@ -199,6 +199,7 @@ struct EditorWindow {
     int previewLine;
 
     int snapSize;
+    std::string projectDir;
     std::vector<EditorSnapshot> undoStack, redoStack;
 
     EditorWindow();
@@ -220,6 +221,7 @@ struct EditorWindow {
     void DrawSplitters(GraphicsAPI* gfx);
     void DrawDebugOverlay(GraphicsAPI* gfx);
     void HandleFileDrop(const std::string& filePath);
+    std::string ProjectFilePath() const;
     void SaveProject();
     void OpenProject();
     void PushUndo();

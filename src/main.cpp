@@ -56,6 +56,25 @@ int main() {
     EditorWindow editor;
     fs::create_directories("assets/Images");
 
+    // Enter editor for a project: create its folder, load existing project.vne or seed a new scene
+    auto OpenEditorFor = [&](const Project& proj) {
+        editor = EditorWindow();
+        editor.projectDir = proj.path;
+        std::error_code ec;
+        fs::create_directories(proj.path, ec);
+        bool hasFile = fs::exists(editor.ProjectFilePath(), ec);
+        if (hasFile) editor.OpenProject();
+        if (editor.hierarchy.objects.empty()) {
+            editor.hierarchy.AddObject("Background", "background");
+            editor.hierarchy.selectedIndex = 0;
+            editor.scenePanel.selectedIndex = 0;
+            editor.inspector.SetTarget(&editor.hierarchy.objects[0]);
+            editor.scriptPanel.AddLine();
+        }
+        editor.assetBrowser.ScanDirectory();
+        screen = EDITOR;
+    };
+
     while (gfx.IsRunning()) {
         std::vector<WindowEvent> events;
         gfx.PollEvents(events);
@@ -82,32 +101,15 @@ int main() {
                         screen = INPUT_DIALOG; inputText = pm.List()[selProj].name; inputPrompt = "Rename project to:"; inputRename = true;
                     }
                     if (mx >= startX + 480 && mx <= startX + 480 + btnW && my >= btnY && my <= btnY + btnH && selProj >= 0 && selProj < pm.GetCount()) {
-                        editor = EditorWindow();
-                        editor.hierarchy.AddObject("Background", "background");
-                        editor.hierarchy.selectedIndex = 0;
-                        editor.scenePanel.selectedIndex = 0;
-                        editor.inspector.SetTarget(&editor.hierarchy.objects[0]);
-                        editor.assetBrowser.ScanDirectory();
-                        editor.scriptPanel.AddLine();
-                        screen = EDITOR;
+                        OpenEditorFor(pm.List()[selProj]);
                     }
                 }
                 if (e.type == WindowEvent::MOUSE_DBLCLICK && selProj >= 0 && selProj < pm.GetCount()) {
-                    editor = EditorWindow();
-                    editor.hierarchy.AddObject("Background", "background");
-                    editor.hierarchy.selectedIndex = 0;
-                    editor.scenePanel.selectedIndex = 0;
-                    editor.inspector.SetTarget(&editor.hierarchy.objects[0]);
-                    editor.assetBrowser.ScanDirectory();
-                    editor.scriptPanel.AddLine();
-                    screen = EDITOR;
+                    OpenEditorFor(pm.List()[selProj]);
                 }
                 if (e.type == WindowEvent::KEY_DOWN && e.param1 == VK_ESCAPE) { gfx.Shutdown(); return 0; }
-                if (e.type == WindowEvent::KEY_DOWN && e.param1 == VK_RETURN && selProj >= 0) {
-                    editor = EditorWindow(); editor.hierarchy.AddObject("Background", "background");
-                    editor.hierarchy.selectedIndex = 0; editor.scenePanel.selectedIndex = 0;
-                    editor.inspector.SetTarget(&editor.hierarchy.objects[0]);
-                    editor.assetBrowser.ScanDirectory(); editor.scriptPanel.AddLine(); screen = EDITOR;
+                if (e.type == WindowEvent::KEY_DOWN && e.param1 == VK_RETURN && selProj >= 0 && selProj < pm.GetCount()) {
+                    OpenEditorFor(pm.List()[selProj]);
                 }
             }
             else if (screen == INPUT_DIALOG) {
@@ -183,7 +185,7 @@ int main() {
             gfx.BeginFrame();
             editor.Layout(gfx.GetWidth(), gfx.GetHeight());
             editor.Draw(&gfx);
-            gfx.RenderText("ESC=back R=rect E=ellipse T=text S=sprite [=snap- ]=snap+ F1=debug", 10, gfx.GetHeight() - 16, 100, 100, 120);
+            gfx.RenderText("ESC=back F5=preview Ctrl+S=save Ctrl+O=load R/E/T/S=add F1=debug", 10, gfx.GetHeight() - 16, 100, 100, 120);
             gfx.EndFrame();
         }
 
