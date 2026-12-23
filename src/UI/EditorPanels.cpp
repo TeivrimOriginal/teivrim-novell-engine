@@ -650,7 +650,8 @@ void TimelinePanel::Draw(GraphicsAPI* gfx, const std::vector<EditorObject>& obje
             int clipX = barX < contentRect.x ? contentRect.x : barX;
             int clipW = (barX + barW > contentRect.x + contentRect.w) ? contentRect.x + contentRect.w - clipX : barW - (clipX - barX);
             gfx->DrawRect(clipX, rowY + 10, clipW, rowH - 14, objects[i].colorR, objects[i].colorG, objects[i].colorB);
-            gfx->DrawRect(clipX, rowY + 10, clipW, rowH - 14, 200, 200, 200);
+            gfx->DrawRect(clipX, rowY + 10, clipW, 1, 200, 200, 200);
+            gfx->DrawRect(clipX, rowY + 10 + (rowH - 14) - 1, clipW, 1, 200, 200, 200);
         }
     }
 }
