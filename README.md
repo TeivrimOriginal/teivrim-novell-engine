@@ -54,5 +54,6 @@ Working features:
 - Snap-to-grid while holding Shift
 - Color picker in Inspector (RGB fields)
 - Script line creation from hierarchy objects
-- Save/Load project files
+- Save/Load project files (`projects/<name>/project.vne`, per project)
 - Preview mode with dialogue playback per tick
+- Packaging: portable folder/zip + NSIS installer (per-user)
