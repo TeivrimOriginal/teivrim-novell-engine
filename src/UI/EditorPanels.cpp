@@ -12,6 +12,45 @@
 #endif
 namespace fs = std::filesystem;
 
+// ---- project.vne field encoding helpers ----
+static std::string EscField(const std::string& s) {
+    std::string o; o.reserve(s.size());
+    for (char c : s) {
+        if (c == '\\') o += "\\\\";
+        else if (c == '|') o += "\\p";
+        else if (c == '\n') o += "\\n";
+        else if (c == '\r') o += "\\r";
+        else o += c;
+    }
+    return o;
+}
+
+static std::string UnescField(const std::string& s) {
+    std::string o; o.reserve(s.size());
+    for (size_t i = 0; i < s.size(); i++) {
+        if (s[i] == '\\' && i + 1 < s.size()) {
+            char n = s[++i];
+            if (n == 'p') o += '|';
+            else if (n == 'n') o += '\n';
+            else if (n == 'r') o += '\r';
+            else if (n == '\\') o += '\\';
+            else { o += '\\'; o += n; }
+        } else o += s[i];
+    }
+    return o;
+}
+
+static std::vector<std::string> SplitFields(const std::string& line) {
+    std::vector<std::string> out;
+    std::string cur;
+    for (char c : line) {
+        if (c == '|') { out.push_back(cur); cur.clear(); }
+        else cur += c;
+    }
+    out.push_back(cur);
+    return out;
+}
+
 // ========== HIERARCHY ==========
 HierarchyPanel::HierarchyPanel() : EditorPanel("Hierarchy"), selectedIndex(-1), scrollOffset(0) {}
 
@@ -873,51 +912,57 @@ void EditorWindow::HandleMenuClick(int mx, int my) {
             } else if (act == "Save") {
                 printf("  -> Save\n");
                 std::ofstream ofs("project.vne");
-                ofs << hierarchy.objects.size() << "\n";
-                for (auto& o : hierarchy.objects) {
-                ofs << o.name << "|" << o.type << "|" << o.posX << "|" << o.posY << "|"
-                    << o.sizeW << "|" << o.sizeH << "|" << o.visible << "|" << o.spritePath << "|" << o.text << "|"
-                    << o.colorR << "|" << o.colorG << "|" << o.colorB << "|" << o.startTick << "|" << o.endTick << "\n";
+                if (!ofs) { lastMsg = "Save failed"; lastMsgTimer = 120; }
+                else {
+                    ofs << hierarchy.objects.size() << "\n";
+                    for (auto& o : hierarchy.objects) {
+                        ofs << EscField(o.name) << "|" << EscField(o.type) << "|" << o.posX << "|" << o.posY << "|"
+                            << o.sizeW << "|" << o.sizeH << "|" << (o.visible ? 1 : 0) << "|" << EscField(o.spritePath) << "|" << EscField(o.text) << "|"
+                            << o.colorR << "|" << o.colorG << "|" << o.colorB << "|" << o.startTick << "|" << o.endTick << "\n";
+                    }
+                    ofs << scriptPanel.lines.size() << "\n";
+                    for (auto& l : scriptPanel.lines) {
+                        ofs << EscField(l.text) << "|" << EscField(l.characterName) << "|" << EscField(l.spritePath) << "|" << EscField(l.backgroundPath) << "|" << l.tick << "\n";
+                    }
+                    ofs.close();
+                    printf("  Saved %zu objects, %zu lines\n", hierarchy.objects.size(), scriptPanel.lines.size());
                 }
-                ofs << scriptPanel.lines.size() << "\n";
-                for (auto& l : scriptPanel.lines) {
-                    ofs << l.text << "|" << l.characterName << "|" << l.spritePath << "|" << l.backgroundPath << "|" << l.tick << "\n";
-                }
-                printf("  Saved %zu objects, %zu lines\n", hierarchy.objects.size(), scriptPanel.lines.size());
             } else if (act == "Open") {
                 printf("  -> Open\n");
                 std::ifstream ifs("project.vne");
                 if (ifs) {
                     hierarchy.objects.clear(); scriptPanel.lines.clear();
-                    int n; ifs >> n; ifs.ignore();
-                    for (int i = 0; i < n; i++) {
+                    std::string line;
+                    int n = 0;
+                    if (std::getline(ifs, line)) n = atoi(line.c_str());
+                    for (int i = 0; i < n && std::getline(ifs, line); i++) {
+                        auto f = SplitFields(line);
+                        if (f.size() < 14) continue;
                         EditorObject o;
-                        std::getline(ifs, o.name, '|'); std::getline(ifs, o.type, '|');
-                        std::string sx, sy, sw, sh, sv;
-                        std::getline(ifs, sx, '|'); std::getline(ifs, sy, '|');
-                        std::getline(ifs, sw, '|'); std::getline(ifs, sh, '|');
-                        std::getline(ifs, sv, '|');
-                        o.posX = atoi(sx.c_str()); o.posY = atoi(sy.c_str());
-                        o.sizeW = atoi(sw.c_str()); o.sizeH = atoi(sh.c_str()); o.visible = (sv != "0");
-                        std::getline(ifs, o.spritePath, '|'); std::getline(ifs, o.text);
-                        std::string sR, sG, sB;
-                        std::getline(ifs, sR, '|'); std::getline(ifs, sG, '|'); std::getline(ifs, sB);
-                        o.colorR = atoi(sR.c_str()); o.colorG = atoi(sG.c_str()); o.colorB = atoi(sB.c_str());
-                        std::string sST, sET;
-                        std::getline(ifs, sST, '|'); std::getline(ifs, sET, '|');
-                        o.startTick = atoi(sST.c_str()); o.endTick = atoi(sET.c_str());
+                        o.name = UnescField(f[0]); o.type = UnescField(f[1]);
+                        o.posX = atoi(f[2].c_str()); o.posY = atoi(f[3].c_str());
+                        o.sizeW = atoi(f[4].c_str()); o.sizeH = atoi(f[5].c_str());
+                        o.visible = (f[6] != "0");
+                        o.spritePath = UnescField(f[7]); o.text = UnescField(f[8]);
+                        o.colorR = atoi(f[9].c_str()); o.colorG = atoi(f[10].c_str()); o.colorB = atoi(f[11].c_str());
+                        o.startTick = atoi(f[12].c_str()); o.endTick = atoi(f[13].c_str());
                         hierarchy.objects.push_back(o);
                     }
-                    ifs >> n; ifs.ignore();
-                    for (int i = 0; i < n; i++) {
+                    int m = 0;
+                    if (std::getline(ifs, line)) m = atoi(line.c_str());
+                    for (int i = 0; i < m && std::getline(ifs, line); i++) {
+                        auto f = SplitFields(line);
+                        if (f.size() < 5) continue;
                         ScriptLine l;
-                        std::getline(ifs, l.text, '|'); std::getline(ifs, l.characterName, '|');
-                        std::getline(ifs, l.spritePath, '|'); std::getline(ifs, l.backgroundPath);
-                        std::string sTK; std::getline(ifs, sTK, '|');
-                        l.tick = atoi(sTK.c_str());
+                        l.text = UnescField(f[0]); l.characterName = UnescField(f[1]);
+                        l.spritePath = UnescField(f[2]); l.backgroundPath = UnescField(f[3]);
+                        l.tick = atoi(f[4].c_str());
                         scriptPanel.lines.push_back(l);
                     }
-                    SyncSelection(); printf("  Loaded %zu objects, %zu lines\n", hierarchy.objects.size(), scriptPanel.lines.size());
+                    hierarchy.selectedIndex = hierarchy.objects.empty() ? -1 : 0;
+                    scenePanel.selectedIndex = hierarchy.selectedIndex;
+                    SyncSelection();
+                    printf("  Loaded %zu objects, %zu lines\n", hierarchy.objects.size(), scriptPanel.lines.size());
                 }
             } else if (act == "New Project") {
                 printf("  -> New Project\n");
