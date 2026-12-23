@@ -17,12 +17,12 @@
 
 ## Scene Panel
 - [x] Proper ellipse rendering (raster ellipse via horizontal strips)
-- [ ] Image/sprite rendering from file
-- [ ] Snap-to-grid option
+- [x] Image/sprite rendering from file
+- [x] Snap-to-grid option (Shift+drag, [ / ] adjusts size)
 - [x] Pan with left-click drag on empty space
 
 ## Inspector
-- [ ] Color picker for objects
+- [x] Color picker for objects (RGB fields in Inspector)
 - [ ] Add/remove components
 
 ## Script Panel
@@ -39,8 +39,8 @@
 ## Stability & Debug
 - [x] Debug overlay (F1 toggles bounds/coords/stats/todo)
 - [ ] Memory leak check
-- [ ] Handle window resize properly
-- [ ] Crash on missing assets/Images folder
+- [x] Handle window resize properly (WM_SIZE rebuilds backbuffer, skips minimized)
+- [x] Crash on missing assets/Images folder (created on demand, fs errors handled via error_code)
 
 ## Release
 - [ ] Installer/packaged build

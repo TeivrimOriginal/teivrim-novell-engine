@@ -4,6 +4,7 @@ build/*.txt
 build/assets/
 dist/
 projects.dat
+project.vne
 new_file.txt
 new_material.mat
 *.swp

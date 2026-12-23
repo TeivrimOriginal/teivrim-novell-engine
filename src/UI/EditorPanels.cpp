@@ -1,4 +1,4 @@
-﻿#include "EditorPanels.hpp"
+#include "EditorPanels.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -11,6 +11,11 @@
 #include <windows.h>
 #endif
 namespace fs = std::filesystem;
+
+static bool IsDirSafe(const std::string& p) {
+    std::error_code ec;
+    return fs::is_directory(p, ec);
+}
 
 // ---- project.vne field encoding helpers ----
 static std::string EscField(const std::string& s) {
@@ -249,18 +254,25 @@ void AssetBrowserPanel::ScanDirectory(const std::string& dir) {
     printf("[ScanDir] %s cwd=", dir.c_str());
     char cwd[260]; GetCurrentDirectoryA(260, cwd); printf("%s\n", cwd);
     files.clear();
-    if (!fs::exists(dir)) {
+    std::error_code ec;
+    if (!fs::exists(dir, ec)) {
         printf("[ScanDir] dir does not exist! Attempting to create...\n");
-        fs::create_directories(dir);
-        if (!fs::exists(dir)) { printf("[ScanDir] could not create directory!\n"); return; }
+        fs::create_directories(dir, ec);
+        if (!fs::exists(dir, ec)) { printf("[ScanDir] could not create directory!\n"); return; }
     }
     // Add ".." if not at root
     if (dir != "assets/Images") files.push_back("..");
     int count = 0;
-    for (auto& entry : fs::directory_iterator(dir)) {
-        std::string name = entry.path().filename().string();
-        files.push_back(name);
-        count++;
+    fs::directory_iterator it(dir, ec), end;
+    if (!ec) {
+        for (; it != end; it.increment(ec)) {
+            if (ec) break;
+            try {
+                std::string name = it->path().filename().string();
+                files.push_back(name);
+                count++;
+            } catch (...) {}
+        }
     }
     std::sort(files.begin() + (files.size() - count), files.end());
     printf("[ScanDir] found %d entries in %s:\n", count, dir.c_str());
@@ -296,7 +308,7 @@ void AssetBrowserPanel::Draw(GraphicsAPI* gfx) {
             int x = contentRect.x + c * cellW + 4;
             // Check if this entry is a directory
             std::string fullPath = currentDir + "/" + files[idx];
-            bool isDir = (files[idx] == "..") || fs::is_directory(fullPath);
+            bool isDir = (files[idx] == "..") || IsDirSafe(fullPath);
             if (isDir) {
                 gfx->DrawRect(x, y, cellW - 8, 70, 40, 50, 60);
                 gfx->RenderText("[DIR]", x + 4, y + 4, 100, 180, 255);
@@ -337,7 +349,7 @@ bool AssetBrowserPanel::HandleClick(int mx, int my) {
             if (pos != std::string::npos) { currentDir = currentDir.substr(0, pos); ScanDirectory(); }
             return true;
         }
-        if (fs::is_directory(fullPath)) {
+        if (IsDirSafe(fullPath)) {
             currentDir = fullPath;
             ScanDirectory();
             return true;
@@ -355,7 +367,7 @@ void AssetBrowserPanel::HandleKey(int key) {
             std::string oldPath = currentDir + "/" + files[editingIndex];
             std::string newPath = currentDir + "/" + editBuf;
             if (key == VK_RETURN && oldPath != newPath) {
-                fs::rename(oldPath, newPath);
+                { std::error_code ec; fs::rename(oldPath, newPath, ec); }
                 ScanDirectory();
             }
         }
@@ -1024,7 +1036,7 @@ void EditorWindow::HandleClick(int mx, int my) {
                 std::swap(hierarchy.objects[scenePanel.selectedIndex], hierarchy.objects.back());
                 scenePanel.selectedIndex = (int)hierarchy.objects.size() - 1; SyncSelection();
             }
-            else if (act == "New Folder") { printf("  -> NewFolder\n"); bool ok = fs::create_directories(assetBrowser.currentDir + "/NewFolder"); printf("  create_directories=%d\n", ok); assetBrowser.ScanDirectory(); }
+            else if (act == "New Folder") { printf("  -> NewFolder\n"); std::error_code ec; bool ok = fs::create_directories(assetBrowser.currentDir + "/NewFolder", ec); printf("  create_directories=%d\n", ok); assetBrowser.ScanDirectory(); }
             else if (act == "Add Empty File") { printf("  -> AddEmptyFile\n"); std::ofstream ofs(assetBrowser.currentDir + "/new_file.txt"); ofs.close(); assetBrowser.ScanDirectory(); }
             else if (act == "Add Material") { printf("  -> AddMaterial\n"); std::ofstream ofs(assetBrowser.currentDir + "/new_material.mat"); ofs.close(); assetBrowser.ScanDirectory(); }
             else if (act == "Refresh") { printf("  -> Refresh\n"); assetBrowser.ScanDirectory(); }
@@ -1040,7 +1052,7 @@ void EditorWindow::HandleClick(int mx, int my) {
             else if (act == "Delete" && assetBrowser.selectedAsset && assetBrowser.selAssetIndex >= 0) {
                 printf("  -> Delete\n");
                 std::string delPath = assetBrowser.currentDir + "/" + assetBrowser.files[assetBrowser.selAssetIndex];
-                fs::remove(delPath);
+                { std::error_code ec; fs::remove(delPath, ec); }
                 assetBrowser.CancelSelect();
                 assetBrowser.ScanDirectory();
             }
@@ -1175,7 +1187,7 @@ void EditorWindow::HandleRClick(int mx, int my) {
         if (fi >= 0) {
             assetBrowser.selectedAsset = true; assetBrowser.selAssetIndex = fi; assetBrowser.selAssetPath = assetBrowser.currentDir + "/" + assetBrowser.files[fi];
             std::string fullPath = assetBrowser.currentDir + "/" + assetBrowser.files[fi];
-            if (fs::is_directory(fullPath)) {
+            if (IsDirSafe(fullPath)) {
                 ctxMenu.Open(mx, my, {"Open"});
             } else {
                 ctxMenu.Open(mx, my, {"Place on Scene", "Place in Hierarchy", "---", "Rename", "Delete"});

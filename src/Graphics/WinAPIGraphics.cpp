@@ -9,7 +9,7 @@ WinAPIGraphics::WinAPIGraphics()
     : hwnd(nullptr), hInstance(GetModuleHandleW(nullptr)),
       running(false), width(800), height(600),
       hdcBuffer(nullptr), hbmBuffer(nullptr), hFont(nullptr), fontHeight(16),
-      mouseX(0), mouseY(0), mouseDown(false) {}
+      mouseX(0), mouseY(0), mouseDown(false), gdiplusToken(0) {}
 
 WinAPIGraphics::~WinAPIGraphics() { Shutdown(); }
 
@@ -180,7 +180,7 @@ void WinAPIGraphics::Shutdown() {
     // Cleanup image cache
     for (auto& pair : imageCache) delete pair.second;
     imageCache.clear();
-    GdiplusShutdown(gdiplusToken);
+    if (gdiplusToken) { GdiplusShutdown(gdiplusToken); gdiplusToken = 0; }
     if (hFont) { DeleteObject(hFont); hFont = nullptr; }
     if (hbmBuffer) { DeleteObject(hbmBuffer); hbmBuffer = nullptr; }
     if (hdcBuffer) { DeleteDC(hdcBuffer); hdcBuffer = nullptr; }
