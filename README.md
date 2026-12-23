@@ -16,6 +16,14 @@ Visual novel editor with timeline, script panel, hierarchy, scene editor, inspec
 | Right-click | Context menu (add objects) |
 | Drag files from Explorer | Import assets |
 
+Additional controls:
+- `R` / `E` / `T` / `S` — add rectangle / ellipse / text / sprite
+- `[` / `]` — decrease / increase snap size
+- `Ctrl+Z` / `Ctrl+Y` — undo / redo
+- `Del` — delete selected object
+- Inspector: click `Vis` to toggle visibility; `[+Text]`/`[-Text]` and `[+Sprite]`/`[-Sprite]` add or remove components
+- Script panel: `[BG]` / `[Spr]` buttons on a line pick background / sprite image
+
 ## Build
 
 ```bat
