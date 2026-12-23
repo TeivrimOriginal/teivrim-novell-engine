@@ -32,6 +32,19 @@ build.bat
 
 Requires: MinGW g++ (14.2.0+), Windows SDK (gdi32, gdiplus, comctl32, comdlg32)
 
+## Package
+
+```bat
+package.bat
+```
+
+Produces in `dist/`:
+- `NovellEngine/` — portable folder with `run.bat`
+- `NovellEngine-v0.1.3.zip` — portable archive
+- `NovellEngine-Setup-0.1.3.exe` — NSIS installer (per-user, `%LOCALAPPDATA%\Programs\NovellEngine`)
+
+NSIS is optional for packaging, required for the installer (`winget install NSIS.NSIS`).
+
 ## Build Status
 
 Working features:

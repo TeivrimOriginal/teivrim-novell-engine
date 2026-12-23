@@ -1321,6 +1321,7 @@ void EditorWindow::SaveProject() {
         ofs << EscField(l.text) << "|" << EscField(l.characterName) << "|" << EscField(l.spritePath) << "|" << EscField(l.backgroundPath) << "|" << l.tick << "\n";
     }
     ofs.close();
+    if (ofs.fail()) { lastMsg = "Save failed"; lastMsgTimer = 120; return; }
     printf("  Saved %zu objects, %zu lines\n", hierarchy.objects.size(), scriptPanel.lines.size());
     lastMsg = "Saved " + std::to_string(hierarchy.objects.size()) + " objects";
     lastMsgTimer = 120;
