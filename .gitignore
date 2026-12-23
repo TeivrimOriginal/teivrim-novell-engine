@@ -2,6 +2,7 @@ build/*.o
 build/*.exe
 build/*.txt
 build/assets/
+build/test_work/
 dist/
 projects.dat
 project.vne

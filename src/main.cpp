@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <cstdio>
+#include <cctype>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -30,12 +31,19 @@ int main() {
     freopen("CONOUT$", "w", stderr);
 #endif
     printf("=== VNE v3.0 STARTED ===\n");
-    // Set working directory to exe's parent directory (project root)
+    // Set working directory: for a dev build in build\ go up to project root;
+    // for an installed exe stay in its own directory.
     char exePath[260]; GetModuleFileNameA(NULL, exePath, 260);
     std::string exeDir(exePath); size_t pos = exeDir.find_last_of("\\/");
     if (pos != std::string::npos) exeDir = exeDir.substr(0, pos);
-    pos = exeDir.find_last_of("\\/"); // go up from build\ to project root
-    if (pos != std::string::npos) exeDir = exeDir.substr(0, pos);
+    std::string leaf = exeDir;
+    size_t leafPos = leaf.find_last_of("\\/");
+    if (leafPos != std::string::npos) leaf = leaf.substr(leafPos + 1);
+    for (auto& c : leaf) c = (char)tolower((unsigned char)c);
+    if (leaf == "build") {
+        pos = exeDir.find_last_of("\\/");
+        if (pos != std::string::npos) exeDir = exeDir.substr(0, pos);
+    }
     SetCurrentDirectoryA(exeDir.c_str());
     char cwd[260]; GetCurrentDirectoryA(260, cwd); printf("CWD=%s\n", cwd);
 
