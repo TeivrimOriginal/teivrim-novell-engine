@@ -43,7 +43,7 @@
 - [x] Crash on missing assets/Images folder (created on demand, fs errors handled via error_code)
 
 ## Release
-- [ ] Installer/packaged build
+- [x] Installer/packaged build (package.bat → dist\NovellEngine + NovellEngine-v0.1.3.zip, portable run.bat)
 - [x] Clean up old/unused source files (MainPanel/Interface/Scene/RenderImg/parserImg/Asset/Data/GLFWGraphics, EngineCore.hpp, GLFWGraphics.hpp)
 - [x] Build script (build.bat, relative paths — builds in-repo)
 - [x] README with controls

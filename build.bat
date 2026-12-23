@@ -23,4 +23,5 @@ if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 %CXX% "%BUILD_DIR%\main.o" "%BUILD_DIR%\EditorPanels.o" "%BUILD_DIR%\WinAPIGraphics.o" "%BUILD_DIR%\ProjectManager.o" -o "%OUT%" %CFLAGS% %LFLAGS% || exit /b 1
 
 echo Build successful!
+if /i "%~1"=="nolaunch" exit /b 0
 start "" "%OUT%"

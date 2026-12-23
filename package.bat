@@ -3,7 +3,7 @@ cd /d "%~dp0"
 set DIST=dist\NovellEngine
 
 echo === Building release exe ===
-call build.bat
+call "%~dp0build.bat" nolaunch
 if %ERRORLEVEL% NEQ 0 exit /b %ERRORLEVEL%
 
 echo === Creating distribution ===
