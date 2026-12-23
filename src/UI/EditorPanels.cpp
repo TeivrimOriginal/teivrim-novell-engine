@@ -217,7 +217,12 @@ void InspectorPanel::Draw(GraphicsAPI* gfx) {
     fld(9, "B:", std::to_string(target->colorB), lx + 180, y, 30); y += 26;
     fld(10, "StartT:", std::to_string(target->startTick), lx, y, 50); y += 26;
     fld(11, "EndT:", std::to_string(target->endTick), lx, y, 50); y += 26;
-    gfx->RenderText("Vis: " + std::string(target->visible ? "Yes" : "No"), lx, y, 140, 140, 160);
+    gfx->RenderText("Vis: " + std::string(target->visible ? "Yes" : "No"), lx, y, 140, 140, 160); y += 26;
+    gfx->RenderText("Components:", lx, y, 140, 140, 160); y += 20;
+    bool hasText = !target->text.empty();
+    bool hasSprite = !target->spritePath.empty();
+    gfx->RenderText(hasText ? "[-Text]" : "[+Text]", lx, y, hasText ? 120 : 150, hasText ? 220 : 150, hasText ? 140 : 170);
+    gfx->RenderText(hasSprite ? "[-Sprite]" : "[+Sprite]", lx + 70, y, hasSprite ? 120 : 150, hasSprite ? 220 : 150, hasSprite ? 140 : 170);
 }
 
 bool InspectorPanel::HandleClick(int mx, int my) {
@@ -240,6 +245,21 @@ bool InspectorPanel::HandleClick(int mx, int my) {
     y += 26;
     if (fldR(10, y).Contains(mx, my)) { editingField = 10; editBuf = std::to_string(target->startTick); return true; } y += 26;
     if (fldR(11, y).Contains(mx, my)) { editingField = 11; editBuf = std::to_string(target->endTick); return true; } y += 26;
+    // Visibility toggle
+    if (my >= y && my <= y + 20 && mx >= lx && mx < lx + 120) { target->visible = !target->visible; return true; }
+    // Components: add/remove Text and Sprite
+    int cy = y + 26 + 20;
+    if (my >= cy && my <= cy + 20) {
+        if (mx >= lx && mx < lx + 66) {
+            if (target->text.empty()) target->text = "Text"; else target->text.clear();
+            return true;
+        }
+        if (mx >= lx + 70 && mx < lx + 150) {
+            if (target->spritePath.empty()) { std::string p; if (PickImageFile(p)) target->spritePath = p; }
+            else target->spritePath.clear();
+            return true;
+        }
+    }
     editingField = 0;
     return true;
 }

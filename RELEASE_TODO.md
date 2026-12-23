@@ -23,7 +23,7 @@
 
 ## Inspector
 - [x] Color picker for objects (RGB fields in Inspector)
-- [ ] Add/remove components
+- [x] Add/remove components (Inspector: [+Text]/[-Text], [+Sprite]/[-Sprite], click Vis to toggle)
 
 ## Script Panel
 - [x] Script saving/loading (part of Save/Load project.vne)
